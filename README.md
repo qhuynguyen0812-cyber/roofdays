@@ -1,2 +1,50 @@
-# roofdays
-An offline school rainwater experiment with daily ERA5 precipitation for three locations in Vietnam.
+# Roofdays
+
+**Can a wet year leave a school garden dry for 106 days in a row?**
+
+[Run the experiment](https://qhuynguyen0812-cyber.github.io/roofdays/) · [Classroom activity](LAB.md) · [Data and credits](SOURCES.md)
+
+In the Ho Chi Minh City example, the roof collects **121,024 L** over 2024. The sheltered nursery needs **36,600 L**. Yet a 2,000 L tank supplies only **71.1%** of that demand. Rain arriving after a dry spell cannot travel back in time, and a full tank loses the excess.
+
+![The simulated school roof, design controls and daily water balance in Ho Chi Minh City](images/school.png)
+
+## Try a controlled experiment
+
+1. Choose **Reset**. The roof is 80 m², collection is 80%, and watering uses 100 L/day.
+2. Choose **106 days · go to start**, then **Day calculation**. On 17 January just 2.4 L remain at dawn. Backup water supplies 97.6 L. A day with even a partial shortage counts toward the streak.
+3. Switch to **Even spread**. Keep the opening storage and annual rain fixed. Coverage rises to 100%. This artificial scenario isolates the effect of timing.
+4. Choose **Compare tanks**. With daily rain, 8,750 L covers 89.52% in 2024 and 100% in 2025. The next step, 9,000 L, clears 90% in both. Try the same question in Hà Nội or Đà Nẵng.
+5. Drag the chart, or focus it and use the arrow keys. **Export CSV** saves the selected year and pattern, with one row per local date. Press Escape to close a dialog.
+
+## Run and verify
+
+Download the repository ZIP, extract it and open `index.html`. There is no build, key, account, tracking or runtime data service. Alternatively, run `python -m http.server 8000 --bind 127.0.0.1` in this directory and open [localhost](http://127.0.0.1:8000/). After loading, the lab runs offline. External source links require a connection.
+
+Run `node --test check.cjs` with Node 22 or newer. No dependencies are required. The test suite includes an independent BigInt implementation, day-by-day conservation, a leap year, boundary conditions and an exhaustive search across all 60 capacities for six configurations in three cities. The tests check the calculation. They cannot validate precipitation at an individual roof.
+
+## The model
+
+One millimetre over one square metre gives one litre. Multiply horizontal roof area by daily precipitation and the fraction collected. Each day the tank fills, excess spills, then the garden draws water. Backup supplies any unmet demand directly.
+
+```text
+collected = rain_mm × roof_m² × efficiency_pct / 100
+available = min(capacity, opening + collected)
+overflow  = opening + collected − available
+draw      = min(available, demand)
+closing   = available − draw
+backup    = demand − draw
+```
+
+Coverage measures **litres supplied divided by litres needed**. The orange marks show days with any shortfall. The chart shows storage at dusk relative to tank capacity.
+
+The tank starts empty on 1 January 2023. Each scenario replays all earlier days with that design. Both experiments start the selected year with identical water. Only the even experiment replaces that year's daily inputs by their mean. Integer millilitres, scaled by the number of days when necessary, keep the annual total exact. CSV values round independently to six decimal places.
+
+For sizing, the same roof, demand and collection efficiency must reach at least 90% in **each** daily year. A larger capacity cannot reduce storage after a given day's identical inflow and withdrawal. Induction from the same empty start makes coverage monotone. Binary search finds the first passing capacity from 250 to 15,000 L in 250 L steps. The next smaller size gives a check on that result. If none passes, the lab says so.
+
+## Where the model stops
+
+These are three grid locations and two evaluation years. A longer local record could change the result. The covered plants receive no direct rain. Demand stays fixed every day. The model omits leaks, evaporation, water quality, costs and the timing of rain within each day. Use it to compare designs in class. A real installation requires local measurements and engineering review.
+
+## Project and acknowledgments
+
+Quang Huy is the project owner. OpenAI Codex generated the application code, SVG artwork, tests, documentation and video workflow for STEM For Tomorrow. The demo uses synthetic narration. The rainfall estimates come from ERA5 through Open-Meteo. See [sources, transformations, tools and attribution](SOURCES.md).

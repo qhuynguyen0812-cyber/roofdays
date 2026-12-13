@@ -1,0 +1,9 @@
+output/
+.playwright-cli/
+node_modules/
+*.webm
+*.mp4
+*.wav
+*.csv
+*.log
+.env*

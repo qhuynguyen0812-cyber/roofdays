@@ -1,0 +1,129 @@
+'use strict';
+const $ = id => document.getElementById(id);
+const fmt = (n,digits=0) => n.toLocaleString('en-US',{maximumFractionDigits:digits});
+const L = n => fmt(n,1)+' L';
+const initial = {area:80,tank:2000,demand:100,efficiency:80};
+const fields = [
+ ['area','Roof footprint',10,200,5,' m²'],
+ ['tank','Tank capacity',250,15000,250,' L'],
+ ['demand','Water used per day',20,300,5,' L'],
+ ['efficiency','Collection efficiency',50,100,5,'%']
+];
+let even=false,city,year,setup,result,suggested;
+function date(i,iso=false) {
+  const d=new Date(Date.UTC(year,0,i+1));
+  return iso?d.toISOString().slice(0,10):d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+}
+$('picture').innerHTML=gardenArt();
+for (const [key,title,min,max,step] of fields) {
+  $('inputs').insertAdjacentHTML('beforeend','<label for="'+key+'"><span class="row">'+title+'<output id="'+key+'N" for="'+key+'"></output></span><input type="range" id="'+key+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+initial[key]+'"></label>');
+}
+$('months').innerHTML='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ').map(m=>'<div>'+m+'</div>').join('');
+function draw() {
+  const w=1200/result.rows.length;
+  const points=result.rows.map((r,i)=>[(i+.5)*w,78-75*r.end/setup.tank].join(',')).join(' ');
+  const need=result.rows.map((r,i)=>r.backup?'<rect x="'+i*w+'" width="'+(w+.2)+'" y="86" height="12"/>':'').join('');
+  $('plot').innerHTML='<rect width="1200" height="79" fill="#edf3ef"/><path fill="#69c0c8" fill-opacity=".55" d="M0 79 L'+points+' L1200 79Z"/><polyline fill="none" stroke="#087e90" stroke-width="2" points="'+points+'"/><g fill="#bf542b">'+need+'</g><path id="focus" stroke="#133c35" stroke-width="2" d="M0 0V102"/>';
+}
+function focusDay() {
+  const i=Number($('day').value), r=result.rows[i];
+  $('date').textContent=date(i);
+  $('reading').textContent=date(i)+'  ·  '+fmt(r.mm,2)+' mm rain  ·  '+L(r.end)+' left  ·  '+L(r.backup)+' backup';
+  $('day').setAttribute('aria-valuetext',date(i)+', '+L(r.end)+' remaining, '+L(r.backup)+' backup');
+  $('rain').textContent=fmt(r.mm,2)+' mm';
+  $('input').textContent=L(r.inflow);
+  $('water').textContent=L(r.end);
+  $('backup').textContent=L(r.backup);
+  $('level').setAttribute('transform','translate(0 '+(280-116*r.end/setup.tank)+')');
+  $('level').style.display=r.end?'':'none';
+  $('drops').style.opacity=r.mm?Math.min(.92,.16+r.mm/16):0;
+  $('focus').setAttribute('transform','translate('+((i+.5)*1200/result.rows.length)+' 0)');
+}
+function refresh() {
+  setup={};
+  for (const [key,,,,,unit] of fields) {
+    setup[key]=Number($(key).value);
+    $(key+'N').textContent=fmt(setup[key])+unit;
+  }
+  city=cities[$('city').value];year=Number($('year').value);
+  const records=[2024,2025].map(y=>Roof.series(city.tenths,y));
+  const rec=records[year-2024];
+  const actual=Roof.run(rec,setup),flat=Roof.run(rec,setup,true);
+  result=even?flat:actual;
+  $('day').max=result.rows.length-1;
+  $('daily').setAttribute('aria-pressed',String(!even));
+  $('even').setAttribute('aria-pressed',String(even));
+  $('volume').textContent=year+' · '+(even?'Even spread':'Daily rain');
+  $('score').innerHTML=percent(result)+' <span>of demand met</span>';
+  const diff=actual.backup-flat.backup;
+  $('insight').innerHTML='<b>'+fmt(result.mm,1)+' mm of rain.</b> '+
+    (Math.abs(diff)<.05?'Both patterns need the same backup volume to the nearest tenth of a litre.':
+    'Spreading it evenly across the year would '+(diff>0?'cut':'raise')+' backup use by <b>'+L(Math.abs(diff))+'</b> compared with the daily record.');
+  $('jump').disabled=!result.longest;
+  $('jump').textContent=result.longest?result.longest+' day'+(result.longest===1?'':'s')+' · go to start →':'No backup needed';
+  $('breakdown').textContent=L(result.served)+' supplied  ·  '+L(result.spill)+' overflow  ·  '+L(result.backup)+' backup';
+  suggested=Roof.size(records,setup);
+  $('sizing').innerHTML=suggested?'<b>'+L(suggested)+'</b> is the smallest tested tank that covers 90% of demand in each daily record.':'Even 15,000 L falls short in at least one daily record. Try a larger roof or less demand.';
+  $('apply').hidden=!suggested||suggested===setup.tank;
+  draw();focusDay();
+}
+$('day').oninput=focusDay;
+$('inputs').oninput=refresh;
+$('city').onchange=$('year').onchange=refresh;
+$('daily').onclick=()=>{even=false;refresh()};
+$('even').onclick=()=>{even=true;refresh()};
+$('apply').onclick=()=>{if(suggested){$('tank').value=suggested;even=false;refresh();$('tank').focus()}};
+$('jump').onclick=()=>{$('day').value=result.start;focusDay();$('day').focus()};
+$('reset').onclick=()=>{
+  for (const [key] of fields) $(key).value=initial[key];
+  $('city').value='hcm';$('year').value=2024;even=false;
+  refresh();$('day').value=171;focusDay();
+};
+function percent(run, digits=1) {
+  const p = fmt(run.coverage,digits);
+  if (!run.target && p==='90') return '&lt;90%';
+  if (run.backup>0 && p==='100') return '&lt;100%';
+  return p+'%';
+}
+function show(title,html) {
+  $('title').textContent=title;$('detail').innerHTML=html;$('modal').showModal();
+}
+$('compare').onclick=()=>{
+  const limit=suggested || 15000;
+  const options=[...new Set([setup.tank,limit-250,limit])].filter(v=>v>0).sort((a,b)=>a-b);
+  const rows=options.map(tank=>{
+    const values=[2024,2025].map(y=>Roof.run(Roof.series(city.tenths,y),{...setup,tank}));
+    const ok=values.every(v=>v.target);
+    return '<tr><th scope="row">'+L(tank)+'</th>'+values.map(v=>'<td>'+percent(v,2)+'</td>').join('')+
+      '<td class="'+(ok?'pass':'miss')+'">'+(ok?'Yes':'No')+'</td></tr>';
+  }).join('');
+  show('Can we go one size smaller?',
+    '<p>'+city.name+' · '+setup.area+' m² roof · '+setup.efficiency+'% capture · '+L(setup.demand)+'/day</p>'+
+    '<p>Share of water supplied by the tank using daily rain. Each year must reach 90% before rounding.</p>'+
+    '<table><thead><tr><th>Tank</th><th>2024</th><th>2025</th><th>Pass?</th></tr></thead><tbody>'+rows+'</tbody></table>'+
+    '<p><b>'+(suggested?(suggested===250?'250 L is the first size tested.':L(suggested)+' is the first passing size in 250 L steps.'):'No tested capacity meets the target.')+'</b> A larger tank can keep more rain for later. It cannot increase the rain that falls.</p>'+
+    '<p>Each size starts empty in 2023 and carries water across years. The comparison always uses daily rain, even when the chart shows the even spread.</p>');
+};
+$('ledger').onclick=()=>{
+  const i=Number($('day').value),r=result.rows[i];
+  const line=(k,v)=>'<div class="row"><span>'+k+'</span><b>'+fmt(v,3)+' L</b></div>';
+  show(date(i)+' · '+(even?'Even spread':'Daily rain'),
+    '<p>'+fmt(r.mm,5)+' mm × '+setup.area+' m² × '+setup.efficiency+'% collection</p>'+
+    line('Stored at dawn',r.before)+line('+ Collected',r.inflow)+line('− Overflow before watering',r.spill)+line('− Water drawn',r.used)+line('Stored at dusk',r.end)+
+    '<p>Backup covers '+L(setup.demand)+' − '+L(r.used)+' = <b>'+L(r.backup)+'</b>. Displayed values are rounded.</p>');
+};
+$('notes').onclick=()=>show('The rain experiment',
+  '<p><b>Make a prediction.</b> If the same rain fell in equal daily amounts, would a small tank still run dry? Switch to Even spread. Compare the orange gaps, then try a bigger tank.</p>'+
+  '<p><b>Water balance.</b> One millimetre over one square metre yields one litre. Multiply rainfall by horizontal roof area and capture efficiency. Fill the tank, spill the excess, then draw up to the fixed daily demand. Backup supplies the rest. Coverage is the share of litres supplied by the tank.</p>'+
+  '<p><b>Fair comparison.</b> The tank starts empty on 1 Jan 2023. Earlier years replay daily to set the opening level for both experiments ('+L(result.opening)+'). Even spread changes only the selected year. The sizing test replays both actual daily series for each candidate, in 250 L steps up to 15,000 L.</p>'+
+  '<p><b>Limits.</b> A sheltered nursery gets no direct rain. Irrigation is fixed even on weekends. No evaporation, leaks or within-day storm timing are modeled. This classroom experiment cannot determine drinking-water quality or construction requirements.</p>'+
+  '<p><b>Source.</b> <a href="'+city.url+'">ERA5 via Open-Meteo</a>, grid '+city.grid.join(', ')+', Vietnam local days, 2023–25. These are gridded estimates. Rain can differ at your school. Generated using Copernicus Climate Change Service information. <a href="https://doi.org/10.24381/cds.adbb2d47">ERA5</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>');
+$('export').onclick=()=>{
+  const table=['date,city,pattern,roof_m2,capacity_l,demand_l,collection_pct,rain_mm,opening_l,collected_l,overflow_l,used_l,backup_l,closing_l'];
+  result.rows.forEach((r,i)=>table.push([date(i,true),city.name,even?'even':'daily',setup.area,setup.tank,setup.demand,setup.efficiency,...Object.values(r).map(v=>v.toFixed(6))].join(',')));
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([table.join('\r\n')+'\r\n'],{type:'text/csv;charset=utf-8'}));
+  a.download=['roofdays',$('city').value,year,even?'even':'daily'].join('-')+'.csv';
+  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),15000);
+};
+refresh();

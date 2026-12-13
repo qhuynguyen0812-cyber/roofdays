@@ -1,0 +1,30 @@
+# A 12-minute experiment for pairs
+
+**Question**   A school wants to irrigate a covered garden. The roof collects more water than the garden needs over a year. Is the garden supplied every day?
+
+One student changes the design. The other records predictions and checks the water balance. Swap roles after the first comparison.
+
+## 1. Predict before switching
+
+Start with **Reset** in [Roofdays](https://qhuynguyen0812-cyber.github.io/roofdays/). Record the initial settings. Write down which pattern you expect to need more backup water. Keep the city, year, opening storage, demand, tank, roof and total rainfall fixed.
+
+| Rain pattern | Predicted coverage | Measured coverage | Backup in litres | Longest shortage in days |
+| --- | --- | --- | --- | --- |
+| Daily | | | | |
+| Even | | | | |
+
+Choose **Even spread** and fill in the second row. Explain why the daily pattern can overflow during some months and still leave a shortage in others.
+
+## 2. Audit one dry day and one wet day
+
+Reset, then open **Day calculation** for 20 June. Compare it with the start of the longest shortage. Use **Export CSV** to verify two identities in a spreadsheet. For the first data row, the formulas are `=I2+J2-K2-L2-N2` and `=F2-L2-M2`. Both values should be within 0.000003 L of zero after rounding. Fill down. Explain why spill is subtracted before the tank supplies the plants.
+
+## 3. Defend a design
+
+Pick the smallest tank you predict will cover 90% of demand in both daily years. Check **Compare tanks**. Name the year that rules out the next smaller tank. Repeat in another city. If the maximum tank fails, change just one other setting and explain why.
+
+**Exit question**   Would the same tank still work if a dry year arrived first? Name a measurement you would ask the school to collect before spending any money.
+
+## Teacher check
+
+For the default design, 17 January 2024 needs 97.6 L of backup and 20 June spills 446.4 L. Total annual backup is 10,587.2 L with the daily record and zero with the even distribution. The 9,000 L design clears both years. The 8,750 L design misses the 2024 threshold. Results depend on the historical order and chosen assumptions.
