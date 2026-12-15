@@ -130,6 +130,47 @@ const Roof = (() => {
     });
     return {first, windows, worst, count, delayed:delayed/1000};
   }
-  return {series, run, size, closures, carryover};
+  // Every complete run of seven days in the two evaluation years.
+  // The first year (2023) sets the initial water level only.
+  function weekPlan(values, settings, budget) {
+    if (!Number.isInteger(budget) || budget < 0 || budget > 2100) throw new RangeError('Invalid weekly limit');
+    const records = [2024, 2025].map(y => series(values, y));
+    const memo = new Map();
+    function assess(tank) {
+      if (memo.has(tank)) return memo.get(tank);
+      const years = records.map(r => run(r, {...settings, tank}));
+      const deficits = years.flatMap(y => y.rows.map(r => Math.round(r.backup * 1000)));
+      let peak = -1, start = 0, sum = 0, over = 0;
+      for (let i = 0; i < deficits.length; i++) {
+        sum += deficits[i];
+        if (i >= 7) sum -= deficits[i - 7];
+        if (i < 6) continue;
+        if (sum > budget * 1000) over++;
+        if (sum > peak) { peak = sum; start = i - 6; }
+      }
+      const annual = years.every(y => y.target);
+      const answer = {tank, annual, pass: annual && !over, start, peak, over,
+        daily: deficits.slice(start, start + 7)};
+      memo.set(tank, answer);
+      return answer;
+    }
+    // Greater capacity cannot increase backup on any day, so the conjunction
+    // of the annual volume goal and the rolling limit is monotone.
+    function first(key) {
+      if (!assess(15000)[key]) return null;
+      let lo = 1, hi = 60;
+      while (lo < hi) {
+        const mid = Math.floor((lo + hi) / 2);
+        if (assess(mid * 250)[key]) hi = mid;
+        else lo = mid + 1;
+      }
+      return assess(lo * 250);
+    }
+    const annual = first('annual'), both = first('pass');
+    const best = both || assess(15000);
+    return {annual, both, best, current: assess(settings.tank),
+      previous: both && both.tank > 250 ? assess(both.tank - 250) : null};
+  }
+  return {series, run, size, closures, carryover, weekPlan};
 })();
 if (typeof module !== 'undefined') module.exports = Roof;

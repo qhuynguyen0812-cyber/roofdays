@@ -229,3 +229,84 @@ if(location.hash==='#carry'){
     $('cost').click();
   }
 }
+
+// The school can have enough over the year and still run out in a single week.
+$('weekly').onclick = () => {
+  show('Can the school cover its hardest week?',
+    '<p>'+city.name+' · '+setup.area+' m² · '+setup.efficiency+'% capture · '+L(setup.demand)+'/day</p>'+
+    '<p>Keep the 90% target for each year. Now limit how much outside water the garden can use in <b>any seven days in a row</b>.</p>'+
+    '<div class="cap"><label for="budget">Backup limit per 7 days (L)</label>'+
+    '<input id="budget" type="number" inputmode="numeric" min="0" max="2100" step="1" value="500"></div>'+
+    '<div id="advice" role="status"></div>'+
+    '<section id="weekOutput" aria-label="Tank comparison">'+
+    '<div id="weekRows" role="group" aria-label="Select a tank to see its worst week"></div>'+
+    '<div id="trace" aria-live="polite"></div>'+
+    '<button id="inspect">Show the first day on the chart →</button>'+
+    '<p class="limit">All 725 overlapping windows in 2024–25, including six across New Year. The earliest tie is shown. Each tank starts empty in 2023. The limit is a classroom assumption. This test uses daily rain without repairs.</p></section>');
+  const amount = ml => fmt(ml / 1000, 3);
+  const dayAt = offset => new Date(Date.UTC(2024, 0, offset + 1));
+  const stamp = offset => dayAt(offset).toLocaleDateString('en-GB',
+    {day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+  let selected;
+  const input = $('budget');
+  function compareWeek() {
+    const limit = input.valueAsNumber;
+    const valid = Number.isInteger(limit) && limit >= 0 && limit <= 2100;
+    input.setAttribute('aria-invalid', String(!valid));
+    $('weekOutput').hidden = !valid;
+    if (!valid) {
+      $('advice').textContent = 'Enter a whole number of litres from 0 to 2,100.';
+      return;
+    }
+    const plan = Roof.weekPlan(city.tenths, setup, limit);
+    const base = plan.annual;
+    $('advice').textContent = !base ? 'Even 15,000 L misses the annual target. Change the roof or demand.' :
+      !plan.both ? L(base.tank)+' meets the annual target. No tested size meets both goals.' :
+      base.pass ? L(base.tank)+' is the smallest tank that meets both goals.' :
+      'The annual test needs '+L(base.tank)+'. Both goals need '+L(plan.both.tank)+' in 250 L steps.';
+    const list = [base, plan.previous, plan.best, plan.current].filter(Boolean);
+    const rows = [...new Map(list.map(r => [r.tank, r])).values()].sort((a,b) => a.tank-b.tank);
+    const max = Math.max(1, limit * 1000, ...rows.map(r => r.peak));
+    const pct = x => (x / max * 100).toFixed(4) + '%';
+    $('weekRows').innerHTML = '<div class="weekLine"><span>Tank</span><span>Peak backup</span><span>Both?</span></div>' +
+      rows.map(r => '<button type="button" class="weekLine" data-size="'+r.tank+'"><span>'+L(r.tank)+'</span>'+
+        '<span>'+amount(r.peak)+' L<span aria-hidden="true" class="rail"><i style="width:'+pct(r.peak)+'"></i>'+
+        '<b style="left:'+pct(limit*1000)+'"></b></span></span>'+
+        '<span class="'+(r.pass?'pass':'miss')+'">'+(r.pass?'Yes':'No')+'</span></button>').join('')+
+      '<div class="limit">Select a tank. The line marks your '+L(limit)+' limit.</div>';
+    const buttons = Array.from($('weekRows').querySelectorAll('button'));
+    function choose(r) {
+      selected = r;
+      buttons.forEach(b => b.setAttribute('aria-pressed',String(+b.dataset.size === r.tank)));
+      const delta = r.peak - limit * 1000;
+      const reason = !r.annual ? 'Annual target missed.' : 'Annual target met.';
+      const outcome = delta > 0 ? amount(delta)+' L over the limit.' :
+        delta === 0 ? 'Exactly at the limit.' : amount(-delta)+' L below the limit.';
+      $('trace').innerHTML = '<b>'+L(r.tank)+' tank · '+amount(r.peak)+' L backup</b>'+
+        '<div>'+stamp(r.start)+' – '+stamp(r.start+6)+'</div>'+
+        '<div class="dayKey">Day of month · Backup (L)</div><ol aria-label="Daily backup in litres">'+r.daily.map((v,i) =>
+          '<li><span>'+dayAt(r.start+i).getUTCDate()+'</span>'+
+          '<span class="tube" aria-hidden="true"><i style="height:var(--fill);--fill:'+(100*v/(setup.demand*1000))+'%"></i></span>'+
+          '<b>'+amount(v)+'</b></li>').join('')+'</ol>'+
+        '<div>'+reason+' '+outcome+' '+r.over+' of 725 windows exceed the limit.</div>';
+      $('inspect').textContent = r.peak ? 'Inspect '+stamp(r.start)+' on the chart →' : 'Use this tank →';
+    }
+    buttons.forEach((btn,i) => btn.onclick = () => choose(rows[i]));
+    choose(base || plan.best);
+  }
+  input.oninput = compareWeek;
+  $('inspect').onclick = () => {
+    if ($('weekOutput').hidden) return;
+    const d = dayAt(selected.start);
+    $('modal').close();
+    $('tank').value = selected.tank;
+    $('year').value = d.getUTCFullYear();
+    even = false;
+    refresh();
+    $('day').value = (d.getTime() - Date.UTC(year,0,1)) / 86400000;
+    focusDay();
+    $('day').focus();
+  };
+  compareWeek();
+};
+if (location.hash === '#week') $('weekly').click();

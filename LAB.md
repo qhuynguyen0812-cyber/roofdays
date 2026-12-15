@@ -48,3 +48,12 @@ For another test, set a 9,000 L tank in Hà Nội with the default roof and dema
                          + remaining storage gap
 
 Both tanks receive identical rain once repairs end. Name a physical process omitted here that could affect the balance at a real school. The two-year results describe this particular record. They cannot establish what the next year will bring.
+
+## A school with a weekly limit
+
+Assume the school can draw at most 500 litres of backup water in any seven consecutive days. Keep the default school in Ho Chi Minh City. Predict whether the first tank that meets both annual targets is enough.
+
+1. Choose **Test a seven-day backup limit**. Select 9,000 L and add the seven daily figures. Explain why 35 windows over the limit need not mean 35 different emergencies.
+2. Compare 12,000 L and 12,250 L. Inspect 25 April 2024 on the chart. Record how much water is left at dusk. Repeat with the other tank.
+3. Change the limit from 693 to 694 L. Which size first passes both tests now? Use the unrounded peak to explain the change.
+4. Change city. Is the tank with the highest annual supply percentage always the smallest tank that meets both rules? Name a measurement you would need at a school before using this model outside the classroom.

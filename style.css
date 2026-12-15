@@ -93,3 +93,32 @@ dialog h2{font-size:25px;margin-bottom:15px}dialog p{margin-top:12px}dialog .row
 #modal .scale{flex-wrap:wrap}
 #modal .scale span:nth-child(2){flex:1}
 @media(max-width:390px){#modal .scale{font-size:11px}.horizons button{font-size:13px}.slice{font-size:13px}}
+
+#weekly{margin-top:5px;text-align:left;white-space:normal}
+.cap{display:flex;align-items:center;gap:10px;justify-content:space-between;font-size:15px;font-weight:650;margin:15px 0 10px}
+.cap input{font:inherit;background:#fff;border:1px solid #76948b;border-radius:10px;max-width:6em;padding:9px}
+#budget[aria-invalid=true]{border-color:#9e381e}
+#advice{font-weight:650;line-height:1.4;color:#174f46;background:#eff4df;border-radius:10px;padding:12px}
+.weekLine{display:grid;align-items:center;grid-template-columns:1fr 1.5fr .65fr;gap:10px;width:100%;text-align:left;font-size:14px;font-variant-numeric:tabular-nums;padding:7px 10px;margin:4px 0}
+.weekLine span:last-child{text-align:right}
+.weekLine[aria-pressed=true]{background:#e6f3f0;border-color:#17574c;box-shadow:inset 3px 0 #17574c}
+.rail{display:block;position:relative;height:8px;background:#d8e5e0;margin:5px 2px 2px 0}
+.rail i{display:block;height:100%;background:#007486}
+.rail b{position:absolute;top:-4px;height:16px;width:2px;background:#8d3814;box-shadow:0 0 0 1px white}
+#trace{margin:13px 0;background:#f3f2e8;padding:14px;border-radius:12px;line-height:1.4;font-size:14px}
+#trace>b{font-size:17px}
+#trace ol{list-style:none;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;padding:0;font-variant-numeric:tabular-nums;font-size:13px}
+#trace li{text-align:center;overflow-wrap:anywhere}
+.tube{display:flex;align-items:flex-end;background:#eadfd1;border-radius:4px;height:46px;margin:3px auto;width:58%;overflow:hidden}
+.tube i{background:#a44121;width:100%}
+#inspect{background:#174f46;color:#fff}
+@media(max-width:480px){#trace{padding:10px 6px}#trace ol{font-size:11px;gap:1px}.weekLine{font-size:13px;gap:5px;padding:8px 6px}.cap input{max-width:5.2em}}
+
+.dayKey{font-weight:600;margin-top:10px;font-size:13px}
+@media(max-width:480px){
+#trace ol{display:block;font-size:13px}
+#trace li{display:grid;align-items:center;grid-template-columns:2em 1fr 4.6em;gap:6px;padding:3px 0}
+#trace li b{text-align:right}
+.tube{display:block;height:10px;width:100%;margin:0}
+.tube i{display:block;height:100%!important;width:var(--fill)}
+}

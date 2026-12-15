@@ -8,6 +8,20 @@ In the Ho Chi Minh City example, the roof collects **121,024 L** over 2024. The 
 
 ![The simulated school roof, design controls and daily water balance in Ho Chi Minh City](images/school.png)
 
+## A tank can pass both years and still exceed a weekly limit
+
+[Try a seven-day limit](https://qhuynguyen0812-cyber.github.io/roofdays/#week). Imagine the school can draw only 500 L of backup water over any seven consecutive days. The 9,000 L tank covers 90.20% of demand in 2024 and all of it in 2025. Yet the garden still needs **693.6 L from 6 to 12 April 2024**. That is 193.6 L more than the assumed limit.
+
+| Tank | Highest seven-day backup | Windows above 500 L | Both goals met |
+|---|---:|---:|---|
+| 9,000 L | 693.6 L | 35 | No |
+| 12,000 L | 587.2 L | 2 | No |
+| 12,250 L | 337.2 L | 0 | Yes |
+
+These 725 windows overlap. Six span New Year. Two windows can capture the same shortage. Select a size to see all seven daily amounts, then jump to the first day on the chart. The peak dates may change when the tank changes.
+
+The model checks annual demand separately for each year and computes rolling totals in integer millilitres. Increasing storage cannot reduce the water available on any day under the same inputs, so neither rule can switch from passing to failing. The test suite also tries all 60 tank sizes using a separate water balance and direct sums for each week. The 500 L limit is an adjustable example, not a measured school capacity.
+
 ## A year-end report can miss the whole shortage
 
 [Follow the December repair into January](https://qhuynguyen0812-cyber.github.io/roofdays/#carry). In the Ho Chi Minh City model, select **Through 2024**. Disconnecting the roof on 22–28 December adds zero litres of backup that year. Switch to **Through 2025** without moving the slider. The first extra shortage appears on 6 January. Five of the 360 possible 2024 starts increase the next year's backup use.

@@ -210,3 +210,65 @@ test('compare all 2024 starts with uninterrupted BigInt replay from 2023 to 2025
     close(study.delayed,maxLater);
   }
 });
+
+const {weekPlan} = require('./model.js');
+test('the annual target can hide a dry week in HCMC', () => {
+  const plan = weekPlan(cities.hcm.tenths, base, 500);
+  assert.deepEqual([plan.annual.tank, plan.annual.peak, plan.annual.over, plan.annual.start],
+    [9000,693600,35,96]);
+  assert.deepEqual([plan.previous.tank,plan.previous.peak,plan.both.tank,plan.both.peak],
+    [12000,587200,12250,337200]);
+  assert.equal(weekPlan(cities.hcm.tenths,base,694).both.tank,9000);
+  assert.equal(weekPlan(cities.hcm.tenths,base,693).annual.pass,false);
+});
+test('a seven-day outage can cross 31 December', () => {
+  const input = Array(1096).fill(100);
+  input.fill(0, 728, 735);
+  const result = weekPlan(input,{...base,tank:250},549);
+  assert.equal(result.current.start, 363);
+  assert.equal(result.current.peak, 550000);
+  // Day one uses stored water. Shifting this window by one day keeps the entire deficit.
+  assert.deepEqual(result.current.daily,[0,50000,100000,100000,100000,100000,100000]);
+  assert.equal(result.current.over,2);
+  assert.equal(result.current.annual,true);
+  assert.equal(result.both.tank,500);
+  assert.equal(weekPlan(input,{...base,tank:250},550).both.tank,250);
+});
+test('report infeasibility and distinguish annual from weekly requirements', () => {
+  const dry = weekPlan(Array(1096).fill(0),base,700);
+  assert.equal(dry.annual,null);
+  assert.equal(dry.both,null);
+  assert.equal(dry.best.over,0);
+  const wet = weekPlan(Array(1096).fill(100),base,0);
+  assert.equal(wet.both.tank,250);
+  assert.equal(wet.previous,null);
+  for (const v of [-1,1.1,2101,NaN]) assert.throws(()=>weekPlan(cities.hcm.tenths,base,v));
+});
+test('all 60 sizes against independent integer simulation and direct seven-term sums', () => {
+  for (const city of Object.values(cities)) {
+    for (const s of [base,{...base,demand:195,efficiency:65,area:75},
+      {...base,area:10,efficiency:50,demand:300},{...base,area:200,demand:20}]) {
+      const rows = Array.from({length:60},(_,idx)=>{
+        const tank=250*(idx+1);
+        const deficits=reference(rec(city.tenths),{...s,tank},false).trace
+          .slice(365).map(row=>Math.round(1000*row[4]));
+        const total=a=>a.reduce((sum,v)=>sum+v,0);
+        const annual=[deficits.slice(0,366),deficits.slice(366)].every(d=>total(d)<=100*s.demand*d.length);
+        const sums=Array.from({length:725},(_,i)=>total(deficits.slice(i,i+7)));
+        const peak=Math.max(...sums);
+        return {tank,annual,peak,start:sums.indexOf(peak),sums};
+      });
+      for(const cap of [0,100,500,700,2100]) {
+        const result=weekPlan(city.tenths,s,cap);
+        const first=rows.find(r=>r.annual && r.peak<=cap*1000);
+        assert.equal(result.both?.tank,first?.tank);
+        assert.equal(result.annual?.tank,rows.find(r=>r.annual)?.tank);
+        for(const r of [result.annual,result.previous,result.best,result.current].filter(Boolean)) {
+          const actual=rows[r.tank/250-1];
+          assert.deepEqual([r.annual,r.start,r.peak,r.over],
+            [actual.annual,actual.start,actual.peak,actual.sums.filter(x=>x>cap*1000).length]);
+        }
+      }
+    }
+  }
+});
