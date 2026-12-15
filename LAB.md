@@ -35,4 +35,16 @@ Predict which seven-day closure increases annual backup demand most. Open **Test
 
 Try Đà Nẵng in 2024. Use the arrow keys to shift the start by one day. Explain how running short after the roof reconnects is possible. In Hà Nội in 2025, why does losing stored water in December matter even when the shortage is measured only through New Year’s Eve?
 
-The repairs stop inflow for seven dates. They never drain the tank. Only starts from 1 January to 25 December are included. The warm-up and demand stay fixed. Every trial uses the actual daily pattern of the selected gridded record. The calculation stops at year-end. Two years of estimates cannot establish a safe maintenance calendar.
+The repairs stop inflow for seven dates. They never drain the tank. Only starts from 1 January to 25 December are included. The warm-up and demand stay fixed. Every trial uses the actual daily pattern of the selected gridded record. The initial result stops at year-end. If you chose 2024, switch to **Through 2025** for a further year of observations. Two years of estimates cannot establish a safe maintenance calendar.
+
+## Would a different reporting date change your conclusion?
+
+Keep the default inputs. [Select the December week](https://qhuynguyen0812-cyber.github.io/roofdays/#carry), switch to **Through 2024**, and predict the effect on January. Write down any lost storage at the end of December. Choose **Through 2025**. Did all of that gap become additional backup water? Use **Most extra backup** under each end date. Explain why the first peak changes.
+
+For another test, set a 9,000 L tank in Hà Nội with the default roof and demand. Choose **Through 2025 → Most extra backup**. Explain the difference between 1,260 L of missing water in storage and 699.2 L of extra watering from backup. Use the following check on the two runs.
+
+    New Year storage gap = next year's extra backup
+                         + next year's avoided overflow
+                         + remaining storage gap
+
+Both tanks receive identical rain once repairs end. Name a physical process omitted here that could affect the balance at a real school. The two-year results describe this particular record. They cannot establish what the next year will bring.

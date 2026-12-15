@@ -162,3 +162,51 @@ test('all maintenance windows agree with an independent BigInt replay',()=>{
   assert.deepEqual(r.days,original);
  }
 });
+
+const {carryover}=require('./model.js');
+test('follow a December interruption through the next dry season',()=>{
+  const study=carryover(cities.hcm.tenths,base);
+  assert.equal(study.first.worst,122);
+  assert.equal(study.worst,356);
+  assert.equal(study.first.windows[356].extra,0);
+  assert.equal(study.windows[356].firstDay,5);
+  assert.equal(study.windows[356].total,1174.4);
+  assert.equal(study.count,5);
+  assert.equal(carryover(Array(1096).fill(0),base).worst,0);
+  assert.throws(()=>carryover([],base));
+});
+test('compare all 2024 starts with uninterrupted BigInt replay from 2023 to 2025',()=>{
+  for(const city of Object.values(cities)) for(const tank of [2000,9000]){
+    const s={...base,tank};
+    const study=carryover(city.tenths,s);
+    const referenceRows=reference(rec(city.tenths),s,false).trace;
+    let highest=-1, winner=-1, count=0, maxLater=0;
+    for(const w of study.windows){
+      const copy=city.tenths.slice();
+      copy.fill(0,365+w.start,365+w.start+7);
+      const trial=reference(rec(copy),s,false).trace;
+      let total=0, later=0, avoided=0, first=-1, caught=-1;
+      for(let i=365;i<1096;i++){
+        const deficit=trial[i][4]-referenceRows[i][4];
+        total+=deficit;
+        if(i<731) continue;
+        later+=deficit;
+        avoided+=referenceRows[i][2]-trial[i][2];
+        if(first<0 && deficit>0)first=i-731;
+        if(caught<0 && referenceRows[730][5]>trial[730][5] && referenceRows[i][5]===trial[i][5])
+          caught=i-731;
+      }
+      close(w.total,total);
+      close(w.later,later);
+      close(w.avoided,avoided);
+      close(w.remaining,referenceRows.at(-1)[5]-trial.at(-1)[5]);
+      assert.deepEqual([w.firstDay,w.catchUp],[first,caught]);
+      if(Math.round(total*1000)>highest){highest=Math.round(total*1000);winner=w.start;}
+      if(later>0)count++;
+      maxLater=Math.max(later,maxLater);
+    }
+    assert.equal(study.worst,winner);
+    assert.equal(study.count,count);
+    close(study.delayed,maxLater);
+  }
+});

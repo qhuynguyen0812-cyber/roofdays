@@ -8,6 +8,21 @@ In the Ho Chi Minh City example, the roof collects **121,024 L** over 2024. The 
 
 ![The simulated school roof, design controls and daily water balance in Ho Chi Minh City](images/school.png)
 
+## A year-end report can miss the whole shortage
+
+[Follow the December repair into January](https://qhuynguyen0812-cyber.github.io/roofdays/#carry). In the Ho Chi Minh City model, select **Through 2024**. Disconnecting the roof on 22–28 December adds zero litres of backup that year. Switch to **Through 2025** without moving the slider. The first extra shortage appears on 6 January. Five of the 360 possible 2024 starts increase the next year's backup use.
+
+| Repairs at the default settings | Extra in 2024 | Extra in 2025 | Combined |
+| --- | ---: | ---: | ---: |
+| 2–8 May 2024 | 1,003.2 L | 0 L | 1,003.2 L |
+| 22–28 December 2024 | 0 L | 1,174.4 L | 1,174.4 L |
+
+The highest-impact week changes when we follow both tanks past New Year. The gap closes on 23 January. Choose **Trace the storage gap** to reconcile the litres.
+
+Try a counterexample in Hà Nội. Set the tank to 9,000 L and keep the other default inputs. Choose 2024, then **Test a week of roof repairs → Through 2025 → Most extra backup**. Of the 1,260 L gap on New Year's Day, 560.8 L is recovered by catching water that would have spilled. Only 699.2 L becomes extra backup demand.
+
+These comparisons use the supplied daily rain series and seven-day interruptions entirely inside 2024. The bars use a common scale for both years within each week. The record stops in December 2025. No extra year is inferred for repairs in 2025. A separate BigInt implementation replays all 1,096 days for 360 starts in three cities at two capacities, checking 2,160 scenarios including first shortage and recovery dates.
+
 ## Try a controlled experiment
 
 1. Choose **Reset**. The roof is 80 m², collection is 80%, and watering uses 100 L/day.

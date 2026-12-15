@@ -94,6 +94,42 @@ const Roof = (() => {
     }
     return {windows,worst,wettest,baseBackup:baseline.backup};
   }
-  return {series, run, size, closures};
+  // Propagate the storage gap across New Year. Both tanks collect the
+  // same daily inflow after repairs. Their difference can only shrink.
+  function carryover(values, settings) {
+    const first = closures(series(values,2024), settings);
+    const next = run(series(values,2025), settings);
+    const ml = litres => Math.round(litres * 1000);
+    const cap = ml(settings.tank), need = ml(settings.demand);
+    let worst = 0, delayed = 0, count = 0, high = -1;
+    const windows = first.windows.map(w => {
+      let gap = ml(w.closing), extra = 0, saved = 0, firstDay = -1, catchUp = -1;
+      for (let i = 0; gap > 0 && i < next.rows.length; i++) {
+        const row = next.rows[i];
+        const opening = ml(row.before) - gap;
+        if (opening < 0) throw Error('Negative opening volume');
+        const supply = opening + ml(row.inflow);
+        const available = Math.min(supply, cap);
+        const avoided = ml(row.spill) - Math.max(0, supply - cap);
+        const short = Math.max(0, need - available) - ml(row.backup);
+        const remaining = ml(row.end) - Math.max(0, available - need);
+        if (Math.min(avoided, short, remaining) < 0 || gap !== avoided + short + remaining)
+          throw Error('Unbalanced carryover');
+        if (short > 0 && firstDay < 0) firstDay = i;
+        if (remaining === 0) catchUp = i;
+        gap = remaining;
+        saved += avoided;
+        extra += short;
+      }
+      const total = ml(w.extra) + extra;
+      if (total > high) { high = total; worst = w.start; }
+      if (extra > delayed) delayed = extra;
+      if (extra > 0) count++;
+      return {start:w.start, later:extra/1000, total:total/1000, avoided:saved/1000,
+        remaining:gap/1000, firstDay, catchUp};
+    });
+    return {first, windows, worst, count, delayed:delayed/1000};
+  }
+  return {series, run, size, closures, carryover};
 })();
 if (typeof module !== 'undefined') module.exports = Roof;

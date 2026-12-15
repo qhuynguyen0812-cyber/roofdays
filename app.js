@@ -128,7 +128,11 @@ $('export').onclick=()=>{
 };
 refresh();
 $('outage').onclick=()=>{
-  const {windows,worst,wettest,baseBackup}=Roof.closures(Roof.series(city.tenths,year),setup);
+  const study=year===2024?Roof.carryover(city.tenths,setup):null;
+  const {windows,worst,wettest,baseBackup}=study?study.first:Roof.closures(Roof.series(city.tenths,year),setup);
+  let extend=false;
+  const top=study?study.windows[study.worst].total:0;
+  const tail=study?study.windows.map(w=>Math.round(w.total/Math.max(top,1)*62)):[];
   const last=windows.length-1;
   const peak=Math.max(1,windows[worst].extra);
   const marker=windows.map(w=>Math.round(w.extra/peak*62));
@@ -136,21 +140,26 @@ $('outage').onclick=()=>{
   show('When can the school disconnect the roof?',`
     <p>${city.name} · ${year} · ${L(setup.tank)} tank · ${L(setup.demand)}/day</p>
     <p>Repairs stop collection for seven days. Watering continues. Which week costs the most backup water?</p>
+    ${study?`<div class="horizons" role="group" aria-label="Count extra backup through">
+      <button id="annualOnly" aria-pressed="true">Through 2024</button>
+      <button id="following" aria-pressed="false">Through 2025</button>
+    </div>`:'<p class="limit">Rain records end in December 2025. Choose 2024 on the main page to follow a repair into the next year.</p>'}
     <div class="experiments">
       <button id="wet">Most rain</button><button id="cost">Most extra backup</button>
     </div>
     <label for="week" id="windowLabel">First day of repairs</label>
     <div class="windowChart">
       <svg viewBox="-1 0 ${windows.length+1} 66" preserveAspectRatio="none" aria-hidden="true">
-        <path d="${bars}" stroke="#ad4926" stroke-width="1.1"/>
+        <path id="outcomes" d="${bars}" stroke="#ad4926" stroke-width="1.1"/>
         <path id="cursor" d="M0 0V66" stroke="#113d37" stroke-width="1.7"/>
       </svg>
       <input type="range" id="week" min="0" max="${last}" step="1" value="0">
     </div>
-    <div class="scale"><span>1 Jan</span><span>Extra backup · 0 to ${L(windows[worst].extra)}</span><span>25 Dec</span></div>
+    <div class="scale"><span>1 Jan</span><span id="topScale">Extra backup · 0 to ${L(windows[worst].extra)}</span><span>25 Dec</span></div>
+    <div id="comparison"></div>
     <section id="repair" aria-live="polite" aria-atomic="true"></section>
     <details><summary>How to read the bars</summary>
-    <p>Each bar is one possible start date. Its height shows the extra backup used through 31 December. Zero has no bar. The buttons choose the first tied start. There are ${windows.length} complete windows within ${year}.</p>
+    <p>Each bar is one possible start date. Its height shows the extra backup used through the selected end date. Zero has no bar. The buttons choose the first tied start. There are ${windows.length} complete windows within ${year}.</p>
     <p>All trials use daily rain, the same opening water and the design above. The main chart and CSV stay unchanged. Lost storage can carry into next year. The display rounds litres to three decimal places.</p></details>`);
   const amount=v=>fmt(v,3)+' L';
   const line=(k,v)=>'<div class="row"><span>'+k+'</span><b>'+amount(v)+'</b></div>';
@@ -160,7 +169,28 @@ $('outage').onclick=()=>{
     $('week').setAttribute('aria-valuetext',range);
     $('cursor').setAttribute('transform','translate('+i+' 0)');
     $('wet').setAttribute('aria-pressed',String(i===wettest));
-    $('cost').setAttribute('aria-pressed',String(i===worst));
+    $('cost').setAttribute('aria-pressed',String(i===(extend?study.worst:worst)));
+    if(extend){
+      const next=study.windows[i];
+      const day25=d=>date(366+d);
+      const first=w.first>=0?date(w.first):next.firstDay>=0?day25(next.firstDay):null;
+      const lost=next.catchUp>=0?'The tanks hold the same amount again on '+day25(next.catchUp)+'.':
+        w.closing?'A storage gap remains at the end of the record.':'Both tanks enter January with the same amount.';
+      const split=(title,litres,cls)=>`<div class="slice"><span>${title}</span>
+        <div aria-hidden="true"><i class="${cls}" style="width:${100*litres/Math.max(top,0.001)}%"></i></div>
+        <b>${amount(litres)}</b></div>`;
+      $('repair').innerHTML=`<strong>${range}</strong>
+        <div class="repairTotal">+${amount(next.total)} backup over two years</div>
+        ${split('2024',w.extra,'current')}${split('2025',next.later,'nextYear')}
+        <p>${first?'First extra shortage on <b>'+first+'</b>.':'No extra shortage by the end of 2025.'} ${lost}</p>
+        <details><summary>Trace the storage gap</summary>
+        ${line('Collection missed',w.missed)}${line('− Overflow avoided in 2024',w.saved)}
+        ${line('− Extra backup in 2024',w.extra)}${line('= Missing on 1 Jan 2025',w.closing)}
+        ${line('− Overflow avoided in 2025',next.avoided)}${line('− Remaining gap at year end',next.remaining)}
+        ${line('= Extra backup in 2025',next.later)}
+        <p>Both tanks receive the same daily rain again after repairs. Empty space can catch later overflow. Only a shortage increases backup use.</p></details>`;
+      return;
+    }
     $('repair').innerHTML='<strong>'+range+'</strong>'+
       '<div class="repairTotal">+'+amount(w.extra)+' backup</div>'+
       '<div>Annual backup goes from '+amount(baseBackup)+' to '+amount(baseBackup+w.extra)+'.</div>'+
@@ -168,7 +198,34 @@ $('outage').onclick=()=>{
       line('Collection missed',w.missed)+line('− Overflow avoided',w.saved)+line('− Less water left on 31 Dec',w.closing)+line('= Extra backup',w.extra);
   }
   $('week').oninput=()=>choose(+$('week').value);
+  $('cost').onclick=()=>choose(extend?study.worst:worst);
+  function horizon(next){
+    extend=next;
+    $('annualOnly').setAttribute('aria-pressed',String(!next));
+    $('following').setAttribute('aria-pressed',String(next));
+    $('outcomes').setAttribute('d',next?tail.map((v,i)=>v?'M'+i+' 64v-'+v:'').join(''):bars);
+    $('topScale').textContent='Extra backup · 0 to '+amount(next?top:windows[worst].extra);
+    const summary=top===0?'No week increases backup in either year.':
+      !windows[worst].extra?'No impact on 2024 backup. The first two-year peak starts '+date(study.worst)+'.':
+      study.worst===worst?'The earliest peak stays on '+date(worst)+'.':
+      'The earliest peak moves from '+date(worst).slice(0,-5)+' to '+date(study.worst).slice(0,-5)+'.';
+    $('comparison').textContent=next?
+      summary+' '+study.count+' of '+windows.length+' starts increase backup in 2025.':
+      'Keep this week selected and follow the tank into 2025.';
+    choose(+$('week').value);
+  }
   $('wet').onclick=()=>choose(wettest);
-  $('cost').onclick=()=>choose(worst);
   choose(wettest);
+  if(study){
+    $('annualOnly').onclick=()=>horizon(false);
+    $('following').onclick=()=>horizon(true);
+    horizon(false);
+  }
 };
+if(location.hash==='#carry'){
+  $('outage').click();
+  if($('following')){
+    $('following').click();
+    $('cost').click();
+  }
+}
