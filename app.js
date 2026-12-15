@@ -127,3 +127,48 @@ $('export').onclick=()=>{
   a.click();setTimeout(()=>URL.revokeObjectURL(a.href),15000);
 };
 refresh();
+$('outage').onclick=()=>{
+  const {windows,worst,wettest,baseBackup}=Roof.closures(Roof.series(city.tenths,year),setup);
+  const last=windows.length-1;
+  const peak=Math.max(1,windows[worst].extra);
+  const marker=windows.map(w=>Math.round(w.extra/peak*62));
+  const bars=marker.map((v,i)=>v?'M'+i+' 64v-'+v:'').join('');
+  show('When can the school disconnect the roof?',`
+    <p>${city.name} · ${year} · ${L(setup.tank)} tank · ${L(setup.demand)}/day</p>
+    <p>Repairs stop collection for seven days. Watering continues. Which week costs the most backup water?</p>
+    <div class="experiments">
+      <button id="wet">Most rain</button><button id="cost">Most extra backup</button>
+    </div>
+    <label for="week" id="windowLabel">First day of repairs</label>
+    <div class="windowChart">
+      <svg viewBox="-1 0 ${windows.length+1} 66" preserveAspectRatio="none" aria-hidden="true">
+        <path d="${bars}" stroke="#ad4926" stroke-width="1.1"/>
+        <path id="cursor" d="M0 0V66" stroke="#113d37" stroke-width="1.7"/>
+      </svg>
+      <input type="range" id="week" min="0" max="${last}" step="1" value="0">
+    </div>
+    <div class="scale"><span>1 Jan</span><span>Extra backup · 0 to ${L(windows[worst].extra)}</span><span>25 Dec</span></div>
+    <section id="repair" aria-live="polite" aria-atomic="true"></section>
+    <details><summary>How to read the bars</summary>
+    <p>Each bar is one possible start date. Its height shows the extra backup used through 31 December. Zero has no bar. The buttons choose the first tied start. There are ${windows.length} complete windows within ${year}.</p>
+    <p>All trials use daily rain, the same opening water and the design above. The main chart and CSV stay unchanged. Lost storage can carry into next year. The display rounds litres to three decimal places.</p></details>`);
+  const amount=v=>fmt(v,3)+' L';
+  const line=(k,v)=>'<div class="row"><span>'+k+'</span><b>'+amount(v)+'</b></div>';
+  function choose(i){
+    const w=windows[i], range=date(i).slice(0,-5)+' – '+date(i+6);
+    $('week').value=i;
+    $('week').setAttribute('aria-valuetext',range);
+    $('cursor').setAttribute('transform','translate('+i+' 0)');
+    $('wet').setAttribute('aria-pressed',String(i===wettest));
+    $('cost').setAttribute('aria-pressed',String(i===worst));
+    $('repair').innerHTML='<strong>'+range+'</strong>'+
+      '<div class="repairTotal">+'+amount(w.extra)+' backup</div>'+
+      '<div>Annual backup goes from '+amount(baseBackup)+' to '+amount(baseBackup+w.extra)+'.</div>'+
+      '<p>'+(w.first===-1?'No additional shortage this year.':'First extra shortage on <b>'+date(w.first)+'</b>'+(w.first>i+6?' after repairs end.':'.'))+'</p>'+
+      line('Collection missed',w.missed)+line('− Overflow avoided',w.saved)+line('− Less water left on 31 Dec',w.closing)+line('= Extra backup',w.extra);
+  }
+  $('week').oninput=()=>choose(+$('week').value);
+  $('wet').onclick=()=>choose(wettest);
+  $('cost').onclick=()=>choose(worst);
+  choose(wettest);
+};

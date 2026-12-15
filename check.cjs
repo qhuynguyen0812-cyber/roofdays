@@ -121,3 +121,44 @@ for (const c of Object.values(cities)) {
     }
   });
 }
+
+const {closures}=require('./model.js');
+test('a disconnected roof can affect watering after reconnection',()=>{
+  // Warm-up leaves 450 L for nine days of watering at the start
+  // of the outage. A single refill on day 7 is missed.
+  const s={area:100,efficiency:100,tank:500,demand:50};
+  const r=rec([0,0,0,0,0,0,50,0,0,0,0],[50]);
+  const w=closures(r,s).windows[0];
+  assert.equal(w.first,9);
+  assert.equal(w.extra,100);
+  assert.equal(w.closing,250);
+  assert.equal(w.saved,150);
+  assert.equal(w.missed,500);
+  assert.throws(()=>closures(rec([1,2,3]),s));
+  const dry=closures(rec(Array(12).fill(0)),s);
+  assert.deepEqual([dry.worst,dry.wettest,dry.windows.length],[0,0,6]);
+  assert.ok(dry.windows.every(w=>w.first===-1 && w.extra===0));
+});
+test('all maintenance windows agree with an independent BigInt replay',()=>{
+ for(const c of Object.values(cities)) for(const r of years(c)){
+  const original=r.days.slice();
+  const {windows,worst,wettest,baseBackup}=closures(r,base);
+  assert.equal(windows.length,r.days.length-6);
+  const normal=reference(r,base,false).trace;
+  const sum=(a,k)=>a.reduce((t,row)=>t+row[k],0);
+  close(baseBackup,sum(normal,4));
+  for(const w of windows){
+   const days=original.slice();
+   days.fill(0,w.start,w.start+7);
+   const loss=reference(rec(days,r.warm),base,false).trace;
+   close(w.missed,sum(normal,1)-sum(loss,1));
+   close(w.saved,sum(normal,2)-sum(loss,2));
+   close(w.extra,sum(loss,4)-baseBackup);
+   close(w.closing,normal.at(-1)[5]-loss.at(-1)[5]);
+   assert.equal(w.first,loss.findIndex((row,j)=>row[4]>normal[j][4]));
+  }
+  assert.equal(worst,windows.findIndex(w=>w.extra===Math.max(...windows.map(k=>k.extra))));
+  assert.equal(wettest,windows.findIndex(w=>w.missed===Math.max(...windows.map(k=>k.missed))));
+  assert.deepEqual(r.days,original);
+ }
+});

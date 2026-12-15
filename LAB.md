@@ -28,3 +28,11 @@ Pick the smallest tank you predict will cover 90% of demand in both daily years.
 ## Teacher check
 
 For the default design, 17 January 2024 needs 97.6 L of backup and 20 June spills 446.4 L. Total annual backup is 10,587.2 L with the daily record and zero with the even distribution. The 9,000 L design clears both years. The 8,750 L design misses the 2024 threshold. Results depend on the historical order and chosen assumptions.
+
+## Extension · a seven-day repair
+
+Predict which seven-day closure increases annual backup demand most. Open **Test a week of roof repairs** at the default design. Use **Most rain** and **Most extra backup**. Record the two dates, the missed collection, the avoided overflow and the drop in end-of-year storage. Check that the two deductions leave the extra backup volume.
+
+Try Đà Nẵng in 2024. Use the arrow keys to shift the start by one day. Explain how running short after the roof reconnects is possible. In Hà Nội in 2025, why does losing stored water in December matter even when the shortage is measured only through New Year’s Eve?
+
+The repairs stop inflow for seven dates. They never drain the tank. Only starts from 1 January to 25 December are included. The warm-up and demand stay fixed. Every trial uses the actual daily pattern of the selected gridded record. The calculation stops at year-end. Two years of estimates cannot establish a safe maintenance calendar.

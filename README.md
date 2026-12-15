@@ -16,6 +16,19 @@ In the Ho Chi Minh City example, the roof collects **121,024 L** over 2024. The 
 4. Choose **Compare tanks**. With daily rain, 8,750 L covers 89.52% in 2024 and 100% in 2025. The next step, 9,000 L, clears 90% in both. Try the same question in Hà Nội or Đà Nẵng.
 5. Drag the chart, or focus it and use the arrow keys. **Export CSV** saves the selected year and pattern, with one row per local date. Press Escape to close a dialog.
 
+## Which week would you choose for repairs?
+
+Choose **Reset → Test a week of roof repairs**. The school can still draw water but loses all new collection for seven days. Compare **Most rain** with **Most extra backup**. The model tries all 360 possible start dates in 2024.
+
+| Ho Chi Minh City, 2024 | Collection missed | Overflow avoided | Extra backup through December |
+| --- | ---: | ---: | ---: |
+| 12–18 September | 9,440 L | 9,440 L | 0 L |
+| 2–8 May | 1,292.8 L | 289.6 L | 1,003.2 L |
+
+In the wettest week the extra water would all have overflowed. In May the tank would have kept much of it for later. For a delayed effect try Đà Nẵng, 2024. The largest additional demand starts after the repair crew leaves. Each trial replays the daily record from the same opening storage, even if the main chart shows Even spread. The data represent modeled rain. These are classroom scenarios.
+
+The check suite compares 2,157 windows across both years and all three cities at the default settings with a separate BigInt calculation. It also tests zero rain and an interruption that causes a shortage only after reconnection.
+
 ## Run and verify
 
 Download the repository ZIP, extract it and open `index.html`. There is no build, key, account, tracking or runtime data service. Alternatively, run `python -m http.server 8000 --bind 127.0.0.1` in this directory and open [localhost](http://127.0.0.1:8000/). After loading, the lab runs offline. External source links require a connection.

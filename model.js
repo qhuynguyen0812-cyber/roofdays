@@ -61,6 +61,39 @@ const Roof = (() => {
     }
     return low * 250;
   }
-  return {series, run, size};
+  // Every complete seven-day maintenance window in the selected year.
+  // Millilitres are integral. The tank remains connected to the nursery.
+  function closures(record, settings) {
+    const baseline = run(record,settings);
+    const n = baseline.rows.length;
+    if (n < 7) throw new RangeError('Need at least seven days');
+    const ml = v => Math.round(v * 1000);
+    const collected = baseline.rows.map(r => ml(r.inflow));
+    const limit = settings.tank * 1000, need = settings.demand * 1000;
+    const windows = [];
+    let worst = 0, wettest = 0;
+    for (let start=0;start+7<=n;start++) {
+      let stored=ml(baseline.rows[start].before), missed=0, saved=0, extra=0, first=-1;
+      for (let i=start;i<n;i++) {
+        const row=baseline.rows[i], skip=i<start+7;
+        if (skip) missed+=collected[i];
+        const supply=stored+(skip?0:collected[i]);
+        saved+=ml(row.spill)-Math.max(0,supply-limit);
+        const available=Math.min(limit,supply);
+        const deficit=Math.max(0,need-available)-ml(row.backup);
+        if (deficit>0 && first<0) first=i;
+        extra+=deficit;
+        stored=Math.max(0,available-need);
+      }
+      const closing=ml(baseline.rows[n-1].end)-stored;
+      if (Math.min(saved,extra,closing)<0 || missed!==saved+extra+closing)
+        throw Error('Unbalanced maintenance window');
+      windows.push({start,missed:missed/1000,saved:saved/1000,extra:extra/1000,closing:closing/1000,first});
+      if (extra>ml(windows[worst].extra)) worst=start;
+      if (missed>ml(windows[wettest].missed)) wettest=start;
+    }
+    return {windows,worst,wettest,baseBackup:baseline.backup};
+  }
+  return {series, run, size, closures};
 })();
 if (typeof module !== 'undefined') module.exports = Roof;
