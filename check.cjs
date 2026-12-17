@@ -272,3 +272,84 @@ test('all 60 sizes against independent integer simulation and direct seven-term 
     }
   }
 });
+
+const {demandPlan} = require('./model.js');
+
+test('a 9,000 L school tank can serve 80 L/day, but the next step exceeds the cap in 12 rolling windows', () => {
+  const design = {...base, tank:9000};
+  const {best, next} = demandPlan(cities.hcm.tenths, design, 500);
+  assert.deepEqual([best.demand, best.peak, best.start, best.over, best.pass], [80,496000,115,0,true]);
+  assert.deepEqual([next.demand, next.peak, next.start, next.over, next.annual, next.pass], [85,543800,110,12,true,false]);
+  assert.equal(demandPlan(cities.hcm.tenths, design, 496).best.demand,80);
+  assert.equal(demandPlan(cities.hcm.tenths, design, 495).best.demand,75);
+  assert.deepEqual(design, {...base, tank:9000});
+});
+
+test('one criterion can decide the boundary and the model never extrapolates', () => {
+  const small = demandPlan(cities.hcm.tenths, base, 500);
+  assert.deepEqual([small.best.demand,small.next.demand,small.next.annual,small.next.over],[30,35,false,0]);
+  const dry = demandPlan(Array(1096).fill(0), base, 2100);
+  assert.equal(dry.best,null);
+  assert.equal(dry.next.demand,20);
+  assert.equal(dry.next.annual,false);
+  assert.equal(dry.next.over,0);
+  const rain = demandPlan(Array(1096).fill(1000), base, 0);
+  assert.equal(rain.best.demand,300);
+  assert.equal(rain.next,null);
+  for (const cap of [-1, 0.5, 2101, NaN, Infinity, '500']) {
+    assert.throws(()=>demandPlan(cities.hcm.tenths,base,cap), RangeError);
+  }
+});
+
+test('a New Year supply interruption limits daily demand even when both years pass', () => {
+  // 250 L fills on every wet day. The only dry days are 29 Dec to 4 Jan.
+  const rain = Array(1096).fill(1000);
+  rain.fill(0,365+363,365+370);
+  const plan=demandPlan(rain,{...base,tank:250},550);
+  assert.equal(plan.best.demand,100);
+  assert.equal(plan.best.peak,550000);
+  assert.equal(plan.best.start,363);
+  assert.equal(plan.next.demand,105);
+  assert.equal(plan.next.annual,true);
+  assert.equal(plan.next.peak,590000);
+  // The first dry day uses stored rain. The two windows beginning
+  // on 29 and 30 December therefore share all six shortage days.
+  assert.deepEqual(plan.next.daily,[0,65000,105000,105000,105000,105000,105000]);
+  assert.equal(plan.next.over,2);
+});
+
+test('boundary agrees with all 57 daily demands in an independent, continuous water ledger', () => {
+  for (const c of Object.values(cities)) {
+    for (const config of [base,{...base,tank:9000},{...base,tank:12250},
+      {...base,area:10,efficiency:50,tank:250},{...base,area:200,efficiency:100,tank:15000}]) {
+      const ledger=Array.from({length:57},(_,i)=>{
+        const demand=20+i*5;
+        const missing=reference(rec(c.tenths),{...config,demand},false).trace
+          .slice(365).map(row=>Math.round(row[4]*1000));
+        const sum=list=>list.reduce((n,x)=>n+x,0);
+        const annual=[missing.slice(0,366),missing.slice(366)].map(days=>sum(days)<=days.length*demand*100);
+        const windows=Array.from({length:725},(_,j)=>sum(missing.slice(j,j+7)));
+        const peak=Math.max(...windows);
+        const start=windows.indexOf(peak);
+        return {demand, annual, peak, start, windows, daily:missing.slice(start,start+7)};
+      });
+      for (const budget of [0,100,495,496,500,700,2100]) {
+        const ok=r=>r.annual.every(Boolean) && r.peak<=budget*1000;
+        const last=ledger.filter(ok).at(-1);
+        const firstFail=ledger.find(r=>!ok(r));
+        const {best,next}=demandPlan(c.tenths,config,budget);
+        for (const [actual, expected] of [[best,last],[next,firstFail]]) {
+          assert.equal(actual?.demand,expected?.demand);
+          if (!expected) continue;
+          assert.equal(actual.tank,config.tank);
+          assert.equal(actual.pass,ok(expected));
+          assert.equal(actual.peak,expected.peak);
+          assert.equal(actual.start,expected.start);
+          assert.equal(actual.over,expected.windows.filter(n=>n>budget*1000).length);
+          assert.deepEqual(actual.years.map(y=>y.target),expected.annual);
+          assert.deepEqual(actual.daily,expected.daily);
+        }
+      }
+    }
+  }
+});

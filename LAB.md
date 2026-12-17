@@ -57,3 +57,24 @@ Assume the school can draw at most 500 litres of backup water in any seven conse
 2. Compare 12,000 L and 12,250 L. Inspect 25 April 2024 on the chart. Record how much water is left at dusk. Repeat with the other tank.
 3. Change the limit from 693 to 694 L. Which size first passes both tests now? Use the unrounded peak to explain the change.
 4. Change city. Is the tank with the highest annual supply percentage always the smallest tank that meets both rules? Name a measurement you would need at a school before using this model outside the classroom.
+
+## Extension · the school cannot replace the tank
+
+The school already has a 9,000 L tank. It can change the size of the garden. Can it plan for 85 L/day if backup is limited to 500 L in any seven consecutive days? Use the default Ho Chi Minh City roof and daily rain. Keep the roof, efficiency and tank fixed.
+
+1. Predict whether 80 and 85 L/day will each meet the annual and weekly goals. Explain your prediction before [opening the comparison](https://qhuynguyen0812-cyber.github.io/roofdays/#capacity).
+2. Choose **Try 80 L/day**. Record the first day shown. Choose **Export CSV**. In an empty spreadsheet column, enter `=SUM(M2:M8)` on row 2. Fill down to the last row with seven dates. What is the largest sum? Check the same dates on the chart.
+3. Choose **Find a daily limit for this tank**. Try 85 L/day and repeat. Does the peak occur on the same dates? Does annual coverage alone tell you which design works?
+4. Predict the effect of lowering the cap to 495 L, then raising it to 496 L. Test both. Why can a one-litre change alter the recommended daily amount by five litres?
+5. Restore the 500 L cap and keep the 9,000 L tank. Choose Hà Nội and open **Find a daily limit for this tank**. Which year now limits the design? What would you need to measure before changing a real school's garden?
+
+The CSV covers only the displayed year. To reproduce all 725 windows, export both daily years with identical settings. Append 2025 below 2024, omitting the second header. Fill the same formula down through row 726. Six windows cross New Year. One dry spell can cause several overlapping windows to exceed the cap.
+
+<details>
+<summary>Teacher check · weekly limits</summary>
+
+In Ho Chi Minh City, 80 L/day peaks at 496 L on 25 April–1 May 2024. The 85 L/day trial peaks at 543.8 L on 20–26 April 2024. Both meet the annual rule. Only the first meets the 500 L cap. A 495 L limit removes the 80 L/day option. At 496 L it qualifies because equality is allowed. The lab changes daily demand in 5 L steps.
+
+In Hà Nội, 110 L/day peaks at 480.4 L on 16–22 April 2025. At 115 L/day the peak rises to 805 L. These answers depend on the supplied daily records and do not establish how much water a plant needs.
+
+</details>

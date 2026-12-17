@@ -10,6 +10,7 @@ const fields = [
  ['efficiency','Collection efficiency',50,100,5,'%']
 ];
 let even=false,city,year,setup,result,suggested;
+let weeklyLimit=500;
 function date(i,iso=false) {
   const d=new Date(Date.UTC(year,0,i+1));
   return iso?d.toISOString().slice(0,10):d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
@@ -76,7 +77,7 @@ $('apply').onclick=()=>{if(suggested){$('tank').value=suggested;even=false;refre
 $('jump').onclick=()=>{$('day').value=result.start;focusDay();$('day').focus()};
 $('reset').onclick=()=>{
   for (const [key] of fields) $(key).value=initial[key];
-  $('city').value='hcm';$('year').value=2024;even=false;
+  $('city').value='hcm';$('year').value=2024;even=false;weeklyLimit=500;
   refresh();$('day').value=171;focusDay();
 };
 function percent(run, digits=1) {
@@ -87,6 +88,7 @@ function percent(run, digits=1) {
 }
 function show(title,html) {
   $('title').textContent=title;$('detail').innerHTML=html;$('modal').showModal();
+  $('detail').scrollTop=0;
 }
 $('compare').onclick=()=>{
   const limit=suggested || 15000;
@@ -236,10 +238,12 @@ $('weekly').onclick = () => {
     '<p>'+city.name+' · '+setup.area+' m² · '+setup.efficiency+'% capture · '+L(setup.demand)+'/day</p>'+
     '<p>Keep the 90% target for each year. Now limit how much outside water the garden can use in <b>any seven days in a row</b>.</p>'+
     '<div class="cap"><label for="budget">Backup limit per 7 days (L)</label>'+
-    '<input id="budget" type="number" inputmode="numeric" min="0" max="2100" step="1" value="500"></div>'+
+    '<input id="budget" aria-describedby="advice" type="number" inputmode="numeric" min="0" max="2100" step="1" value="'+weeklyLimit+'"></div>'+
     '<div id="advice" role="status"></div>'+
     '<section id="weekOutput" aria-label="Tank comparison">'+
     '<div id="weekRows" role="group" aria-label="Select a tank to see its worst week"></div>'+
+    '<details id="fixed"><summary id="fixedTitle"></summary>'+
+    '<section id="demandResults" aria-label="Daily demand comparison" aria-live="polite"></section></details>'+
     '<div id="trace" aria-live="polite"></div>'+
     '<button id="inspect">Show the first day on the chart →</button>'+
     '<p class="limit">All 725 overlapping windows in 2024–25, including six across New Year. The earliest tie is shown. Each tank starts empty in 2023. The limit is a classroom assumption. This test uses daily rain without repairs.</p></section>');
@@ -249,6 +253,57 @@ $('weekly').onclick = () => {
     {day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
   let selected;
   const input = $('budget');
+  function useDesign(row) {
+    const dateToInspect = dayAt(row.start);
+    $('modal').close();
+    $('tank').value = row.tank;
+    $('demand').value = row.demand;
+    $('year').value = dateToInspect.getUTCFullYear();
+    even = false;
+    refresh();
+    $('day').value = (dateToInspect.getTime() - Date.UTC(year,0,1)) / 86400000;
+    focusDay();
+    $('day').focus();
+  }
+  function compareDemand() {
+    const panel = $('demandResults');
+    panel.replaceChildren();
+    if (!$('fixed').open || $('weekOutput').hidden || !selected) return;
+    const {best, next} = Roof.demandPlan(city.tenths, {...setup, tank:selected.tank}, weeklyLimit);
+    const examples = [best, next].filter(Boolean);
+    const statement = !best ? 'Even 20 L/day falls short.' :
+      !next ? '300 L/day passes. It is the largest draw tested.' :
+      'Largest passing amount · '+L(best.demand)+'/day';
+    const cause = row => {
+      const issues = [];
+      row.years.forEach((year,i) => {
+        if (!year.target) issues.push((2024+i)+' below 90%');
+      });
+      if (row.over) issues.push(amount(row.peak-weeklyLimit*1000)+' L over at peak. '+row.over+
+        (row.over===1 ? ' window exceeds' : ' windows exceed')+' the limit.');
+      return issues.join(' · ') || 'Both goals met';
+    };
+    panel.innerHTML = '<p class="conclusion">'+statement+'</p>'+
+      '<p>'+city.name+' · '+setup.area+' m² · '+setup.efficiency+'% capture</p>'+
+      '<p>Cover at least 90% each year. Use at most '+L(weeklyLimit)+' of backup in any seven days.</p>'+
+      '<table><caption>Annual supply and peak seven-day backup</caption>'+
+      '<thead><tr><th scope="col">L/day</th><th scope="col">2024</th><th scope="col">2025</th><th scope="col">Peak (L)</th></tr></thead>'+
+      '<tbody>'+examples.map(row => '<tr><th scope="row">'+row.demand+'</th>'+
+        row.years.map(y => '<td>'+percent(y,2)+'</td>').join('')+'<td>'+amount(row.peak)+'</td></tr>').join('')+
+      '</tbody></table><div class="capacityRows">'+examples.map(row =>
+        '<div class="capacityRow"><div><b class="'+(row.pass?'pass':'miss')+'">'+L(row.demand)+'/day</b>'+
+        '<span>'+cause(row)+'</span></div><button type="button" aria-label="Try '+L(row.demand)+' per day with a '+L(row.tank)+' tank">Try '+L(row.demand)+'/day</button></div>').join('')+'</div>'+
+      '<p class="limit">Range 20–300 L/day in 5 L steps. Try a design on the chart to see its earliest peak week.</p>';
+    panel.querySelectorAll('button').forEach((btn,i) => btn.onclick = () => useDesign(examples[i]));
+  }
+  const reveal = () => {
+    if ($('modal').open && $('fixed')?.open) $('fixed').scrollIntoView({block:'start'});
+  };
+  $('fixed').ontoggle = event => {
+    if (event.target !== $('fixed')) return;
+    compareDemand();
+    if ($('fixed')?.open) reveal();
+  };
   function compareWeek() {
     const limit = input.valueAsNumber;
     const valid = Number.isInteger(limit) && limit >= 0 && limit <= 2100;
@@ -258,6 +313,7 @@ $('weekly').onclick = () => {
       $('advice').textContent = 'Enter a whole number of litres from 0 to 2,100.';
       return;
     }
+    weeklyLimit = limit;
     const plan = Roof.weekPlan(city.tenths, setup, limit);
     const base = plan.annual;
     $('advice').textContent = !base ? 'Even 15,000 L misses the annual target. Change the roof or demand.' :
@@ -277,12 +333,15 @@ $('weekly').onclick = () => {
     const buttons = Array.from($('weekRows').querySelectorAll('button'));
     function choose(r) {
       selected = r;
+      $('fixedTitle').textContent = 'Daily watering with a '+L(r.tank)+' tank';
+      compareDemand();
       buttons.forEach(b => b.setAttribute('aria-pressed',String(+b.dataset.size === r.tank)));
       const delta = r.peak - limit * 1000;
       const reason = !r.annual ? 'Annual target missed.' : 'Annual target met.';
       const outcome = delta > 0 ? amount(delta)+' L over the limit.' :
         delta === 0 ? 'Exactly at the limit.' : amount(-delta)+' L below the limit.';
-      $('trace').innerHTML = '<b>'+L(r.tank)+' tank · '+amount(r.peak)+' L backup</b>'+
+      $('trace').innerHTML = '<b>'+L(r.tank)+' tank at '+L(r.demand)+'/day</b>'+
+        '<div>Peak backup <b>'+amount(r.peak)+' L</b></div>'+
         '<div>'+stamp(r.start)+' – '+stamp(r.start+6)+'</div>'+
         '<div class="dayKey">Day of month · Backup (L)</div><ol aria-label="Daily backup in litres">'+r.daily.map((v,i) =>
           '<li><span>'+dayAt(r.start+i).getUTCDate()+'</span>'+
@@ -292,21 +351,25 @@ $('weekly').onclick = () => {
       $('inspect').textContent = r.peak ? 'Inspect '+stamp(r.start)+' on the chart →' : 'Use this tank →';
     }
     buttons.forEach((btn,i) => btn.onclick = () => choose(rows[i]));
-    choose(base || plan.best);
+    choose(rows.find(r => r.tank === selected?.tank) || base || plan.best);
   }
   input.oninput = compareWeek;
   $('inspect').onclick = () => {
-    if ($('weekOutput').hidden) return;
-    const d = dayAt(selected.start);
-    $('modal').close();
-    $('tank').value = selected.tank;
-    $('year').value = d.getUTCFullYear();
-    even = false;
-    refresh();
-    $('day').value = (d.getTime() - Date.UTC(year,0,1)) / 86400000;
-    focusDay();
-    $('day').focus();
+    if (!$('weekOutput').hidden) useDesign(selected);
   };
   compareWeek();
 };
+function openLimit(forCurrentTank) {
+  $('weekly').click();
+  if (forCurrentTank) $('weekRows').querySelector('[data-size="'+setup.tank+'"]').click();
+  const details = $('fixed');
+  details.open = true;
+  requestAnimationFrame(() => {
+    if (!$('modal').open || !details.open || !details.isConnected) return;
+    $('fixedTitle').focus({preventScroll:true});
+    details.scrollIntoView({block:'start'});
+  });
+}
+$('dailyLimit').onclick = () => openLimit(true);
 if (location.hash === '#week') $('weekly').click();
+if (location.hash === '#capacity') openLimit(false);

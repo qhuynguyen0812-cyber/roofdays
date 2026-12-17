@@ -132,13 +132,11 @@ const Roof = (() => {
   }
   // Every complete run of seven days in the two evaluation years.
   // The first year (2023) sets the initial water level only.
-  function weekPlan(values, settings, budget) {
+  function weeklyCheck(values, settings, budget) {
     if (!Number.isInteger(budget) || budget < 0 || budget > 2100) throw new RangeError('Invalid weekly limit');
     const records = [2024, 2025].map(y => series(values, y));
-    const memo = new Map();
-    function assess(tank) {
-      if (memo.has(tank)) return memo.get(tank);
-      const years = records.map(r => run(r, {...settings, tank}));
+    return (tank, demand) => {
+      const years = records.map(r => run(r, {...settings, tank, demand}));
       const deficits = years.flatMap(y => y.rows.map(r => Math.round(r.backup * 1000)));
       let peak = -1, start = 0, sum = 0, over = 0;
       for (let i = 0; i < deficits.length; i++) {
@@ -149,10 +147,18 @@ const Roof = (() => {
         if (sum > peak) { peak = sum; start = i - 6; }
       }
       const annual = years.every(y => y.target);
-      const answer = {tank, annual, pass: annual && !over, start, peak, over,
+      return {tank, demand, annual, pass: annual && !over, start, peak, over,
+        years: years.map(({coverage, target, backup}) => ({coverage, target, backup})),
         daily: deficits.slice(start, start + 7)};
-      memo.set(tank, answer);
-      return answer;
+    };
+  }
+
+  function weekPlan(values, settings, budget) {
+    const check = weeklyCheck(values, settings, budget);
+    const memo = new Map();
+    function assess(tank) {
+      if (!memo.has(tank)) memo.set(tank, check(tank, settings.demand));
+      return memo.get(tank);
     }
     // Greater capacity cannot increase backup on any day, so the conjunction
     // of the annual volume goal and the rolling limit is monotone.
@@ -171,6 +177,26 @@ const Roof = (() => {
     return {annual, both, best, current: assess(settings.tank),
       previous: both && both.tank > 250 ? assess(both.tank - 250) : null};
   }
-  return {series, run, size, closures, carryover, weekPlan};
+  // Given an existing tank, vary demand instead. A higher daily draw
+  // leaves no more stored water at dusk, so next morning cannot start
+  // with more. The daily fraction supplied by the tank cannot increase,
+  // and backup litres cannot decrease. Both tests are thus monotone.
+  function demandPlan(values, settings, budget) {
+    const check = weeklyCheck(values, settings, budget);
+    const memo = new Map();
+    function assess(step) {
+      if (!memo.has(step)) memo.set(step, check(settings.tank, step * 5));
+      return memo.get(step);
+    }
+    // 20 to 300 L/day. Sentinels 3 and 61 are never evaluated.
+    let low = 3, high = 61;
+    while (high - low > 1) {
+      const mid = Math.floor((low + high) / 2);
+      if (assess(mid).pass) low = mid;
+      else high = mid;
+    }
+    return {best: low >= 4 ? assess(low) : null, next: high <= 60 ? assess(high) : null};
+  }
+  return {series, run, size, closures, carryover, weekPlan, demandPlan};
 })();
 if (typeof module !== 'undefined') module.exports = Roof;

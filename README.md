@@ -2,7 +2,7 @@
 
 **Can a wet year leave a school garden dry for 106 days in a row?**
 
-[Run the experiment](https://qhuynguyen0812-cyber.github.io/roofdays/) · [Classroom activity](LAB.md) · [Data and credits](SOURCES.md)
+[Run the experiment](https://qhuynguyen0812-cyber.github.io/roofdays/) · [Find a daily limit](https://qhuynguyen0812-cyber.github.io/roofdays/#capacity) · [Classroom activity](LAB.md) · [Data and credits](SOURCES.md)
 
 In the Ho Chi Minh City example, the roof collects **121,024 L** over 2024. The sheltered nursery needs **36,600 L**. Yet a 2,000 L tank supplies only **71.1%** of that demand. Rain arriving after a dry spell cannot travel back in time, and a full tank loses the excess.
 
@@ -21,6 +21,21 @@ In the Ho Chi Minh City example, the roof collects **121,024 L** over 2024. The 
 These 725 windows overlap. Six span New Year. Two windows can capture the same shortage. Select a size to see all seven daily amounts, then jump to the first day on the chart. The peak dates may change when the tank changes.
 
 The model checks annual demand separately for each year and computes rolling totals in integer millilitres. Increasing storage cannot reduce the water available on any day under the same inputs, so neither rule can switch from passing to failing. The test suite also tries all 60 tank sizes using a separate water balance and direct sums for each week. The 500 L limit is an adjustable example, not a measured school capacity.
+
+## What if the school already owns the 9,000 L tank?
+
+[Keep the tank and change daily watering](https://qhuynguyen0812-cyber.github.io/roofdays/#capacity). Both designs below deliver more than 90% of the water from rain in each year. Only one stays within the same 500 L backup limit for every seven-day period.
+
+| Daily demand | Tank share in 2024 | Tank share in 2025 | Earliest peak week | Peak backup | Windows above 500 L |
+|---|---:|---:|---|---:|---:|
+| 80 L | 97.87% | 100% | 25 Apr – 1 May 2024 | 496 L | 0 |
+| 85 L | 95.64% | 100% | 20–26 Apr 2024 | 543.8 L | 12 |
+
+Choose **Try 80 L/day** to put the marker on 25 April. The seven backup amounts are 80, 54.4, 80, 54.4, 80, 80 and 67.2 L. They add to **496 L**. Open **Find a daily limit for this tank** and lower the cap to 495 L. The largest passing amount drops to 75 L/day. Raise it by one litre and 80 L/day passes again.
+
+The lab searches 57 daily amounts from 20 to 300 L/day in 5 L steps. Higher demand can only leave the same or less water for tomorrow. With identical collection, the fraction of demand supplied by the tank cannot increase, and daily backup cannot decrease. This makes a binary search possible. The tests cross-check the boundary against an independent daily calculation for every amount, five configurations, three cities and seven limits.
+
+Try the same tank in Hà Nội. The limiting week for 110 L/day occurs in **April 2025**. The chart switches years automatically. The historical limit says how much water the model can supply under these rules. A teacher still needs to check how much water the plants require.
 
 ## A year-end report can miss the whole shortage
 
