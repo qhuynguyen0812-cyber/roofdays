@@ -353,3 +353,41 @@ test('boundary agrees with all 57 daily demands in an independent, continuous wa
     }
   }
 });
+
+test('changing the backup limit keeps a chosen tank outside the new shortlist', () => {
+  const rain = cities.hcm.tenths;
+  const first = weekPlan(rain,base,500);
+  assert.equal(first.both.tank,12250);
+  assert.equal(first.selected,null);
+  const next = weekPlan(rain,base,700,first.both.tank);
+  assert.equal(next.current.tank,2000);
+  assert.equal(next.both.tank,9000);
+  assert.ok([next.previous,next.annual,next.current,next.best].every(row=>row.tank!==12250));
+  assert.equal(next.selected.tank,12250);
+  assert.deepEqual(next.selected.daily,first.both.daily);
+  assert.equal(next.selected.peak,337200);
+  assert.equal(next.selected.over,0);
+});
+
+test('a retained tank gets fresh pass and count results, even at the threshold', () => {
+  const rain = cities.hcm.tenths;
+  for (const [limit,over] of [[0,10],[337,4],[338,0],[700,0],[2100,0]]) {
+    const {selected}=weekPlan(rain,base,limit,12250);
+    assert.equal(selected.over,over);
+    assert.equal(selected.pass,over===0);
+    assert.equal(selected.peak,337200);
+    assert.deepEqual(selected,weekPlan(rain,{...base,tank:12250},limit).current);
+  }
+});
+
+test('the optional selection accepts only a tested capacity and never changes the recommendation', () => {
+  const rain=cities.hcm.tenths;
+  for (const bad of [0,249,251,15001,'9000',null,NaN,Infinity])
+    assert.throws(()=>weekPlan(rain,base,500,bad),RangeError);
+  const expected=weekPlan(rain,base,500);
+  for (let tank=250;tank<=15000;tank+=250) {
+    const p=weekPlan(rain,base,500,tank);
+    assert.equal(p.selected.tank,tank);
+    assert.deepEqual({...p,selected:null},expected);
+  }
+});

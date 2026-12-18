@@ -22,6 +22,8 @@ These 725 windows overlap. Six span New Year. Two windows can capture the same s
 
 The model checks annual demand separately for each year and computes rolling totals in integer millilitres. Increasing storage cannot reduce the water available on any day under the same inputs, so neither rule can switch from passing to failing. The test suite also tries all 60 tank sizes using a separate water balance and direct sums for each week. The 500 L limit is an adjustable example, not a measured school capacity.
 
+**Keep the tank fixed.** Select **12,250 L** in the [weekly comparison](https://qhuynguyen0812-cyber.github.io/roofdays/#week) and raise the limit to **700 L**. A smaller tank now meets both targets, but the selected tank stays in the table. Its peak is still 337.2 L. Try **337 L** and then **338 L**. The count above the limit changes from four windows to zero. Only the rule changed. The water balance stayed the same.
+
 ## What if the school already owns the 9,000 L tank?
 
 [Keep the tank and change daily watering](https://qhuynguyen0812-cyber.github.io/roofdays/#capacity). Both designs below deliver more than 90% of the water from rain in each year. Only one stays within the same 500 L backup limit for every seven-day period.

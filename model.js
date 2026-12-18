@@ -153,7 +153,9 @@ const Roof = (() => {
     };
   }
 
-  function weekPlan(values, settings, budget) {
+  function weekPlan(values, settings, budget, selectedTank) {
+    if (selectedTank !== undefined && (!Number.isInteger(selectedTank) || selectedTank < 250 ||
+        selectedTank > 15000 || selectedTank % 250 !== 0)) throw new RangeError('Invalid selected tank');
     const check = weeklyCheck(values, settings, budget);
     const memo = new Map();
     function assess(tank) {
@@ -174,7 +176,10 @@ const Roof = (() => {
     }
     const annual = first('annual'), both = first('pass');
     const best = both || assess(15000);
-    return {annual, both, best, current: assess(settings.tank),
+    // A different cap may remove a tank from the shortlist. Reassess it
+    // with the new budget so the experiment still holds capacity constant.
+    const selected = selectedTank === undefined ? null : assess(selectedTank);
+    return {annual, both, best, selected, current: assess(settings.tank),
       previous: both && both.tank > 250 ? assess(both.tank - 250) : null};
   }
   // Given an existing tank, vary demand instead. A higher daily draw

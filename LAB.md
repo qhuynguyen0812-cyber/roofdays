@@ -55,8 +55,9 @@ Assume the school can draw at most 500 litres of backup water in any seven conse
 
 1. Choose **Test a seven-day backup limit**. Select 9,000 L and add the seven daily figures. Explain why 35 windows over the limit need not mean 35 different emergencies.
 2. Compare 12,000 L and 12,250 L. Inspect 25 April 2024 on the chart. Record how much water is left at dusk. Repeat with the other tank.
-3. Change the limit from 693 to 694 L. Which size first passes both tests now? Use the unrounded peak to explain the change.
-4. Change city. Is the tank with the highest annual supply percentage always the smallest tank that meets both rules? Name a measurement you would need at a school before using this model outside the classroom.
+3. Reopen **Test a seven-day backup limit**. Set the limit to 693 L, then raise it to 694 L. Which size first passes both tests now? Use the unrounded peak to explain the change.
+4. Return the limit to **500 L** so the shortlist includes **12,250 L**. Select that tank. Predict which of the following will change as you move the limit through 700, 337 and 338 L. Record the selected tank’s peak backup, the number of windows above the limit and the smallest passing tank. Why can the recommendation change while the peak stays fixed?
+5. Change city. Is the tank with the highest annual supply percentage always the smallest tank that meets both rules? Name a measurement you would need at a school before using this model outside the classroom.
 
 ## Extension · the school cannot replace the tank
 
@@ -72,6 +73,16 @@ The CSV covers only the displayed year. To reproduce all 725 windows, export bot
 
 <details>
 <summary>Teacher check · weekly limits</summary>
+
+With the default roof and 100 L/day, the 12,000 L tank ends 25 April 2024 empty. The 12,250 L tank finishes with 198.8 L. The 9,000 L tank needs 693.6 L in its worst week, so raising the limit from 693 to 694 L changes the smallest passing size from 10,250 to 9,000 L.
+
+| Seven-day limit | Peak for the same 12,250 L tank | Windows above the limit | Smallest passing tank |
+| --- | --- | --- | --- |
+| 700 L | 337.2 L | 0 | 9,000 L |
+| 337 L | 337.2 L | 4 | 12,500 L |
+| 338 L | 337.2 L | 0 | 12,250 L |
+
+Changing the backup limit only changes which weeks pass. It has no effect on the water entering or leaving a given tank.
 
 In Ho Chi Minh City, 80 L/day peaks at 496 L on 25 April–1 May 2024. The 85 L/day trial peaks at 543.8 L on 20–26 April 2024. Both meet the annual rule. Only the first meets the 500 L cap. A 495 L limit removes the 80 L/day option. At 496 L it qualifies because equality is allowed. The lab changes daily demand in 5 L steps.
 

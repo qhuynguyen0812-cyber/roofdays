@@ -302,7 +302,7 @@ $('weekly').onclick = () => {
   $('fixed').ontoggle = event => {
     if (event.target !== $('fixed')) return;
     compareDemand();
-    if ($('fixed')?.open) reveal();
+    if ($('fixed')?.open && document.activeElement !== input) reveal();
   };
   function compareWeek() {
     const limit = input.valueAsNumber;
@@ -314,13 +314,13 @@ $('weekly').onclick = () => {
       return;
     }
     weeklyLimit = limit;
-    const plan = Roof.weekPlan(city.tenths, setup, limit);
+    const plan = Roof.weekPlan(city.tenths, setup, limit, selected?.tank);
     const base = plan.annual;
     $('advice').textContent = !base ? 'Even 15,000 L misses the annual target. Change the roof or demand.' :
       !plan.both ? L(base.tank)+' meets the annual target. No tested size meets both goals.' :
       base.pass ? L(base.tank)+' is the smallest tank that meets both goals.' :
       'The annual test needs '+L(base.tank)+'. Both goals need '+L(plan.both.tank)+' in 250 L steps.';
-    const list = [base, plan.previous, plan.best, plan.current].filter(Boolean);
+    const list = [base, plan.previous, plan.best, plan.current, plan.selected].filter(Boolean);
     const rows = [...new Map(list.map(r => [r.tank, r])).values()].sort((a,b) => a.tank-b.tank);
     const max = Math.max(1, limit * 1000, ...rows.map(r => r.peak));
     const pct = x => (x / max * 100).toFixed(4) + '%';
@@ -329,7 +329,7 @@ $('weekly').onclick = () => {
         '<span>'+amount(r.peak)+' L<span aria-hidden="true" class="rail"><i style="width:'+pct(r.peak)+'"></i>'+
         '<b style="left:'+pct(limit*1000)+'"></b></span></span>'+
         '<span class="'+(r.pass?'pass':'miss')+'">'+(r.pass?'Yes':'No')+'</span></button>').join('')+
-      '<div class="limit">Select a tank. The line marks your '+L(limit)+' limit.</div>';
+      '<div class="limit">Select a tank to keep it in view as you change the limit. The line marks '+L(limit)+'.</div>';
     const buttons = Array.from($('weekRows').querySelectorAll('button'));
     function choose(r) {
       selected = r;
@@ -351,7 +351,7 @@ $('weekly').onclick = () => {
       $('inspect').textContent = r.peak ? 'Inspect '+stamp(r.start)+' on the chart →' : 'Use this tank →';
     }
     buttons.forEach((btn,i) => btn.onclick = () => choose(rows[i]));
-    choose(rows.find(r => r.tank === selected?.tank) || base || plan.best);
+    choose(plan.selected || base || plan.best);
   }
   input.oninput = compareWeek;
   $('inspect').onclick = () => {
@@ -364,11 +364,9 @@ function openLimit(forCurrentTank) {
   if (forCurrentTank) $('weekRows').querySelector('[data-size="'+setup.tank+'"]').click();
   const details = $('fixed');
   details.open = true;
-  requestAnimationFrame(() => {
-    if (!$('modal').open || !details.open || !details.isConnected) return;
-    $('fixedTitle').focus({preventScroll:true});
-    details.scrollIntoView({block:'start'});
-  });
+  // Focus once on open. A deferred focus can interrupt the first edit.
+  $('fixedTitle').focus({preventScroll:true});
+  details.scrollIntoView({block:'start'});
 }
 $('dailyLimit').onclick = () => openLimit(true);
 if (location.hash === '#week') $('weekly').click();
